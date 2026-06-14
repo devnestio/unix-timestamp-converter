@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unix Timestamp Converter – Test Suite</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --accent: #f59e0b;
+      --accent-light: #fcd34d;
+      --green: #22c55e;
+      --red: #ef4444;
+      --mono: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 28px 20px;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    h1 {
+      font-size: 20px;
+      color: var(--accent-light);
+      font-family: var(--mono);
+      margin-bottom: 6px;
+    }
+    .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+
+    #summary {
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .summary-pass { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: var(--green); }
+    .summary-fail { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+
+    .group { margin-bottom: 20px; }
+    .group-header {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      padding: 8px 0 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .test-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: 5px;
+      font-size: 13px;
+      margin-top: 3px;
+    }
+    .test-row.pass { background: rgba(34,197,94,0.06); }
+    .test-row.fail { background: rgba(239,68,68,0.08); }
+    .badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      letter-spacing: 0.05em;
+      font-family: var(--mono);
+    }
+    .badge-pass { background: rgba(34,197,94,0.2); color: var(--green); }
+    .badge-fail { background: rgba(239,68,68,0.2); color: var(--red); }
+    .test-name { flex: 1; color: var(--text); }
+    .test-error {
+      font-size: 11px;
+      color: #fca5a5;
+      font-family: var(--mono);
+      margin-top: 3px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Unix Timestamp Converter — Test Suite</h1>
+  <p class="subtitle">PROD-I-001 · 36 tests · Vanilla JS · Browser-native Date &amp; Intl</p>
+  <div id="summary">Running tests…</div>
+  <div id="results"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// PURE FUNCTIONS (mirrored from src/index.html)
+// ══════════════════════════════════════════════════════
+
+const DAYS_SHORT   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function detectUnit(value) {
+  return String(Math.abs(value)).replace('-','').length >= 13 ? 'ms' : 's';
+}
+
+function timestampToDate(value, unit) {
+  const num = Number(value);
+  if (!isFinite(num) || isNaN(num)) return null;
+  return new Date(unit === 'ms' ? num : num * 1000);
+}
+
+function formatISO8601(date) {
+  return date.toISOString();
+}
+
+function formatRFC2822(date) {
+  const dd   = String(date.getUTCDate()).padStart(2, '0');
+  const mon  = MONTHS_SHORT[date.getUTCMonth()];
+  const yyyy = date.getUTCFullYear();
+  const hh   = String(date.getUTCHours()).padStart(2, '0');
+  const mm   = String(date.getUTCMinutes()).padStart(2, '0');
+  const ss   = String(date.getUTCSeconds()).padStart(2, '0');
+  const day  = DAYS_SHORT[date.getUTCDay()];
+  return `${day}, ${dd} ${mon} ${yyyy} ${hh}:${mm}:${ss} +0000`;
+}
+
+function formatUTC(date) {
+  const dd   = String(date.getUTCDate()).padStart(2, '0');
+  const mon  = MONTHS_SHORT[date.getUTCMonth()];
+  const yyyy = date.getUTCFullYear();
+  const hh   = String(date.getUTCHours()).padStart(2, '0');
+  const mm   = String(date.getUTCMinutes()).padStart(2, '0');
+  const ss   = String(date.getUTCSeconds()).padStart(2, '0');
+  const day  = DAYS_SHORT[date.getUTCDay()];
+  return `${day}, ${dd} ${mon} ${yyyy} ${hh}:${mm}:${ss} UTC`;
+}
+
+function getTZParts(date, tz) {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: tz,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    weekday: 'short', hour12: false
+  }).formatToParts(date);
+  const obj = {};
+  parts.forEach(p => { obj[p.type] = p.value; });
+  return obj;
+}
+
+function formatLocalInTZ(date, tz) {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: tz,
+    year: 'numeric', month: 'short', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    weekday: 'short', hour12: false, timeZoneName: 'short'
+  }).formatToParts(date);
+  const obj = {};
+  parts.forEach(p => { obj[p.type] = p.value; });
+  const h = obj.hour === '24' ? '00' : obj.hour;
+  return `${obj.weekday} ${obj.month} ${obj.day} ${obj.year} ${h}:${obj.minute}:${obj.second} ${obj.timeZoneName}`;
+}
+
+function dateToDatetimeLocal(date, tz) {
+  const p = getTZParts(date, tz);
+  const h = p.hour === '24' ? '00' : p.hour;
+  return `${p.year}-${p.month}-${p.day}T${h}:${p.minute}:${p.second}`;
+}
+
+function datetimeLocalToUTC(localStr, tz) {
+  if (!localStr) return null;
+  const [datePart, timePart] = localStr.split('T');
+  if (!datePart || !timePart) return null;
+  const [y, mo, d]     = datePart.split('-').map(Number);
+  const [h, mi, s = 0] = timePart.split(':').map(Number);
+  if ([y, mo, d, h, mi].some(isNaN)) return null;
+
+  const utcGuess = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+  const tzP  = getTZParts(utcGuess, tz);
+  const tzH  = Number(tzP.hour) % 24;
+  const tzMi = Number(tzP.minute);
+  const tzS  = Number(tzP.second);
+  const tzD  = Number(tzP.day);
+  const tzMo = Number(tzP.month);
+  const tzY  = Number(tzP.year);
+
+  const tzLocalMs = Date.UTC(tzY, tzMo - 1, tzD, tzH, tzMi, tzS);
+  const offsetMs  = utcGuess.getTime() - tzLocalMs;
+  return new Date(utcGuess.getTime() + offsetMs);
+}
+
+function formatRelative(date, now) {
+  const nowMs  = now !== undefined ? now : Date.now();
+  const diffMs = nowMs - date.getTime();
+  const absSec = Math.round(Math.abs(diffMs) / 1000);
+  const past   = diffMs >= 0;
+  const dir    = (n, u) => past ? `${n} ${u} ago` : `in ${n} ${u}`;
+
+  if (absSec < 45)       return 'just now';
+  if (absSec < 90)       return past ? '1 minute ago'  : 'in 1 minute';
+  if (absSec < 2700)     return dir(Math.round(absSec / 60),      'minutes');
+  if (absSec < 5400)     return past ? '1 hour ago'    : 'in 1 hour';
+  if (absSec < 79200)    return dir(Math.round(absSec / 3600),    'hours');
+  if (absSec < 129600)   return past ? '1 day ago'     : 'in 1 day';
+  if (absSec < 2160000)  return dir(Math.round(absSec / 86400),   'days');
+  if (absSec < 3888000)  return past ? '1 month ago'   : 'in 1 month';
+  if (absSec < 29808000) return dir(Math.round(absSec / 2592000), 'months');
+  if (absSec < 47088000) return past ? '1 year ago'    : 'in 1 year';
+  return dir(Math.round(absSec / 31536000), 'years');
+}
+
+// ══════════════════════════════════════════════════════
+// TEST RUNNER
+// ══════════════════════════════════════════════════════
+
+const results = [];
+
+function test(group, name, fn) {
+  let ok = false, error = null;
+  try { ok = !!fn(); } catch(e) { error = e.message; }
+  results.push({ group, name, ok, error });
+  console.log(`${ok ? 'PASS' : 'FAIL'}: [${group}] ${name}${error ? ' — ' + error : ''}`);
+}
+
+// ══════════════════════════════════════════════════════
+// TEST CASES
+// ══════════════════════════════════════════════════════
+
+// ── A: Unix timestamp (seconds) → Date  [5 tests] ──
+
+test('A', 'Epoch 0 s → 1970-01-01T00:00:00.000Z', () => {
+  const d = timestampToDate(0, 's');
+  return d && d.toISOString() === '1970-01-01T00:00:00.000Z';
+});
+
+test('A', '1000 s → 1970-01-01T00:16:40.000Z', () => {
+  const d = timestampToDate(1000, 's');
+  return d && d.toISOString() === '1970-01-01T00:16:40.000Z';
+});
+
+test('A', '1718323200 s → 2024-06-14T00:00:00.000Z', () => {
+  const d = timestampToDate(1718323200, 's');
+  return d && d.toISOString() === '2024-06-14T00:00:00.000Z';
+});
+
+test('A', 'Negative -86400 s → 1969-12-31T00:00:00.000Z (before epoch)', () => {
+  const d = timestampToDate(-86400, 's');
+  return d && d.toISOString() === '1969-12-31T00:00:00.000Z';
+});
+
+test('A', '2147483647 s → 2038-01-19T03:14:07.000Z (Y2038)', () => {
+  const d = timestampToDate(2147483647, 's');
+  return d && d.toISOString() === '2038-01-19T03:14:07.000Z';
+});
+
+// ── B: Unix timestamp (milliseconds) → Date  [4 tests] ──
+
+test('B', 'Epoch 0 ms → 1970-01-01T00:00:00.000Z', () => {
+  const d = timestampToDate(0, 'ms');
+  return d && d.toISOString() === '1970-01-01T00:00:00.000Z';
+});
+
+test('B', '1000 ms → 1970-01-01T00:00:01.000Z', () => {
+  const d = timestampToDate(1000, 'ms');
+  return d && d.toISOString() === '1970-01-01T00:00:01.000Z';
+});
+
+test('B', '1718323200000 ms (13-digit) → 2024-06-14T00:00:00.000Z', () => {
+  const d = timestampToDate(1718323200000, 'ms');
+  return d && d.toISOString() === '2024-06-14T00:00:00.000Z';
+});
+
+test('B', 'Date.now() ms → valid and recent date', () => {
+  const now = Date.now();
+  const d   = timestampToDate(now, 'ms');
+  return d && !isNaN(d.getTime()) && Math.abs(d.getTime() - now) < 100;
+});
+
+// ── C: Date → Unix timestamp (seconds)  [4 tests] ──
+
+test('C', '2024-06-14T00:00:00 UTC → 1718323200 s', () => {
+  const d = datetimeLocalToUTC('2024-06-14T00:00:00', 'UTC');
+  return d && Math.floor(d.getTime() / 1000) === 1718323200;
+});
+
+test('C', 'Leap year 2024-02-29T00:00:00Z → valid date', () => {
+  const d = new Date('2024-02-29T00:00:00Z');
+  return !isNaN(d.getTime()) && d.getUTCFullYear() === 2024
+    && d.getUTCMonth() === 1 && d.getUTCDate() === 29;
+});
+
+test('C', 'Year-end 2023-12-31T23:59:59Z → valid unix timestamp', () => {
+  const d = new Date('2023-12-31T23:59:59Z');
+  const s = Math.floor(d.getTime() / 1000);
+  return !isNaN(s) && d.getUTCFullYear() === 2023 && d.getUTCMonth() === 11;
+});
+
+test('C', 'DST boundary 2024-03-10T03:00:00 America/New_York → valid Date', () => {
+  const d = datetimeLocalToUTC('2024-03-10T03:00:00', 'America/New_York');
+  return d !== null && !isNaN(d.getTime());
+});
+
+// ── D: Auto unit detection  [3 tests] ──
+
+test('D', '1718323200 (10 digits) → "s"', () => {
+  return detectUnit(1718323200) === 's';
+});
+
+test('D', '1718323200000 (13 digits) → "ms"', () => {
+  return detectUnit(1718323200000) === 'ms';
+});
+
+test('D', '9999999999 (boundary 10 digits) → "s"', () => {
+  return detectUnit(9999999999) === 's';
+});
+
+// ── E: Timezone conversion  [5 tests] ──
+// Reference: 2024-06-14T00:00:00Z (midnight UTC, summer)
+
+const refDate = new Date('2024-06-14T00:00:00Z');
+
+test('E', 'UTC: midnight UTC → hour "00"', () => {
+  const p = getTZParts(refDate, 'UTC');
+  const h = p.hour === '24' ? '00' : p.hour;
+  return h === '00';
+});
+
+test('E', 'America/New_York: midnight UTC → hour "20" (EDT = UTC-4, prior day)', () => {
+  const p = getTZParts(refDate, 'America/New_York');
+  return p.hour === '20';
+});
+
+test('E', 'Europe/Paris: midnight UTC → hour "02" (CEST = UTC+2)', () => {
+  const p = getTZParts(refDate, 'Europe/Paris');
+  return p.hour === '02';
+});
+
+test('E', 'Asia/Tokyo: midnight UTC → hour "09" (JST = UTC+9)', () => {
+  const p = getTZParts(refDate, 'Asia/Tokyo');
+  return p.hour === '09';
+});
+
+test('E', 'Australia/Sydney: midnight UTC → hour "10" (AEST = UTC+10)', () => {
+  const p = getTZParts(refDate, 'Australia/Sydney');
+  return p.hour === '10';
+});
+
+// ── F: Relative time display  [6 tests] ──
+// Fixed reference "now" = 2024-06-14T00:00:00Z
+
+const nowMs = 1718323200000;
+
+test('F', '10 s ago → "just now" (< 45 s)', () => {
+  return formatRelative(new Date(nowMs - 10_000), nowMs) === 'just now';
+});
+
+test('F', '2 min ago → "2 minutes ago"', () => {
+  return formatRelative(new Date(nowMs - 2 * 60_000), nowMs) === '2 minutes ago';
+});
+
+test('F', '3 hours ago → "3 hours ago"', () => {
+  return formatRelative(new Date(nowMs - 3 * 3_600_000), nowMs) === '3 hours ago';
+});
+
+test('F', '25 hours future → "in 1 day" (25 h > 22 h threshold)', () => {
+  return formatRelative(new Date(nowMs + 25 * 3_600_000), nowMs) === 'in 1 day';
+});
+
+test('F', '3 days ago → "3 days ago"', () => {
+  return formatRelative(new Date(nowMs - 3 * 86_400_000), nowMs) === '3 days ago';
+});
+
+test('F', '60 days ago → "2 months ago"', () => {
+  return formatRelative(new Date(nowMs - 60 * 86_400_000), nowMs) === '2 months ago';
+});
+
+// ── G: Output format correctness  [5 tests] ──
+
+const fmtDate = new Date('2024-06-14T00:00:00.000Z');
+
+test('G', 'formatISO8601 → "2024-06-14T00:00:00.000Z"', () => {
+  return formatISO8601(fmtDate) === '2024-06-14T00:00:00.000Z';
+});
+
+test('G', 'formatRFC2822 → "Fri, 14 Jun 2024 00:00:00 +0000"', () => {
+  return formatRFC2822(fmtDate) === 'Fri, 14 Jun 2024 00:00:00 +0000';
+});
+
+test('G', 'Unix (s) output → 1718323200', () => {
+  return Math.floor(fmtDate.getTime() / 1000) === 1718323200;
+});
+
+test('G', 'Unix (ms) output → 1718323200000', () => {
+  return fmtDate.getTime() === 1718323200000;
+});
+
+test('G', 'formatUTC → "Fri, 14 Jun 2024 00:00:00 UTC"', () => {
+  return formatUTC(fmtDate) === 'Fri, 14 Jun 2024 00:00:00 UTC';
+});
+
+// ── H: Error handling  [4 tests] ──
+
+test('H', 'Non-numeric string "abc" → null', () => {
+  return timestampToDate('abc', 's') === null;
+});
+
+test('H', 'NaN input → null', () => {
+  return timestampToDate(NaN, 's') === null;
+});
+
+test('H', 'Infinity → null', () => {
+  return timestampToDate(Infinity, 's') === null;
+});
+
+test('H', '"hello world" mixed string → null', () => {
+  return timestampToDate('hello world', 's') === null;
+});
+
+// ══════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════
+
+const passed = results.filter(r => r.ok).length;
+const total  = results.length;
+const failed = total - passed;
+
+const summaryEl = document.getElementById('summary');
+summaryEl.textContent = `${passed} / ${total} tests passed${failed > 0 ? ` — ${failed} FAILED` : ' — ALL PASS'}`;
+summaryEl.className   = failed === 0 ? 'summary-pass' : 'summary-fail';
+
+console.log(`\n=== RESULTS: ${passed}/${total} passed ===`);
+
+const groupMeta = {
+  A: 'A — Unix timestamp (seconds) → Date',
+  B: 'B — Unix timestamp (milliseconds) → Date',
+  C: 'C — Date → Unix timestamp (seconds)',
+  D: 'D — Auto unit detection',
+  E: 'E — Timezone conversion',
+  F: 'F — Relative time display',
+  G: 'G — Output format correctness',
+  H: 'H — Error handling',
+};
+
+const groups = {};
+results.forEach(r => { (groups[r.group] = groups[r.group] || []).push(r); });
+
+const container = document.getElementById('results');
+Object.entries(groups).forEach(([key, tests]) => {
+  const gPass = tests.filter(t => t.ok).length;
+
+  const section = document.createElement('div');
+  section.className = 'group';
+
+  const header = document.createElement('div');
+  header.className = 'group-header';
+  header.textContent = `${groupMeta[key] || key}  (${gPass}/${tests.length})`;
+  section.appendChild(header);
+
+  tests.forEach(t => {
+    const row = document.createElement('div');
+    row.className = `test-row ${t.ok ? 'pass' : 'fail'}`;
+
+    const badge = document.createElement('span');
+    badge.className = `badge ${t.ok ? 'badge-pass' : 'badge-fail'}`;
+    badge.textContent = t.ok ? 'PASS' : 'FAIL';
+    row.appendChild(badge);
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'test-name';
+    nameEl.textContent = t.name;
+    if (t.error) {
+      const errEl = document.createElement('div');
+      errEl.className = 'test-error';
+      errEl.textContent = t.error;
+      nameEl.appendChild(errEl);
+    }
+    row.appendChild(nameEl);
+    section.appendChild(row);
+  });
+
+  container.appendChild(section);
+});
+</script>
+</body>
+</html>

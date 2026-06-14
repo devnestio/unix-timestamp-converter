@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unix Timestamp Converter – Epoch Time to Date &amp; Back</title>
+  <meta name="description" content="Convert Unix timestamps to human-readable dates instantly. Supports seconds and milliseconds, 15+ timezones, relative time display, and ISO 8601 / RFC 2822 / UTC formats. Runs entirely in your browser." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Unix Timestamp Converter – Epoch Time to Date &amp; Back" />
+  <meta property="og:description" content="Convert Unix timestamps to human-readable dates instantly. Supports seconds and milliseconds, 15+ timezones, relative time display, and ISO 8601 / RFC 2822 / UTC formats. Runs entirely in your browser." />
+  <meta property="og:url" content="https://unix-timestamp-converter-37v.pages.dev" />
+  <meta property="og:locale" content="en_US" />
+  <link rel="canonical" href="https://unix-timestamp-converter-37v.pages.dev" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Unix Timestamp Converter – Epoch Time to Date &amp; Back" />
+  <meta name="twitter:description" content="Convert Unix timestamps to human-readable dates instantly. Supports seconds and milliseconds, 15+ timezones, relative time display, and ISO 8601 / RFC 2822 / UTC formats. Runs entirely in your browser." />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --accent: #f59e0b;
+      --accent-light: #fcd34d;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #fde047;
+      --radius: 8px;
+      --mono: 'Fira Code', 'JetBrains Mono', Consolas, 'Cascadia Code', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Privacy Banner ────────────────────────────── */
+    .privacy-banner {
+      background: linear-gradient(90deg, #064e3b, #065f46);
+      border-bottom: 1px solid #059669;
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #6ee7b7;
+      letter-spacing: 0.02em;
+      position: relative;
+    }
+
+    .banner-close {
+      position: absolute;
+      right: 16px;
+      background: transparent;
+      border: none;
+      color: #6ee7b7;
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+      opacity: 0.7;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: opacity 0.15s;
+    }
+
+    .banner-close:hover { opacity: 1; background: rgba(255,255,255,0.1); }
+
+    /* ── Header ──────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px;
+    }
+
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent-light);
+      letter-spacing: -0.5px;
+      font-family: var(--mono);
+    }
+
+    .logo span {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 13px;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      margin-left: 10px;
+    }
+
+    /* ── Main ────────────────────────────────────── */
+    main {
+      flex: 1;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ── Card ────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    /* ── Current Time Bar ────────────────────────── */
+    .now-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      flex-wrap: wrap;
+    }
+
+    .now-label {
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .now-value {
+      font-family: var(--mono);
+      font-size: 16px;
+      color: var(--accent-light);
+      flex: 1;
+      min-width: 160px;
+    }
+
+    /* ── Input Grid ──────────────────────────────── */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 600px) {
+      .input-grid { grid-template-columns: 1fr; }
+    }
+
+    .input-col {
+      padding: 16px;
+    }
+
+    .input-col + .input-col {
+      border-left: 1px solid var(--border);
+    }
+
+    @media (max-width: 600px) {
+      .input-col + .input-col {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    .input-col-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .ts-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    .ts-input::-webkit-outer-spin-button,
+    .ts-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .ts-input:focus { border-color: var(--accent); }
+    .ts-input.error { border-color: var(--red); }
+
+    .unit-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .unit-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .unit-label input[type="radio"] { accent-color: var(--accent); cursor: pointer; }
+
+    .dt-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .dt-input:focus { border-color: var(--accent); }
+
+    .dt-input::-webkit-calendar-picker-indicator {
+      filter: invert(0.7);
+      cursor: pointer;
+    }
+
+    .tz-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tz-label {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tz-select {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 13px;
+      padding: 7px 10px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .tz-select:focus { border-color: var(--accent); }
+
+    /* ── Messages ────────────────────────────────── */
+    .error-msg {
+      padding: 8px 16px;
+      background: rgba(239,68,68,0.08);
+      border-top: 1px solid rgba(239,68,68,0.25);
+      font-size: 12px;
+      color: #fca5a5;
+      display: none;
+    }
+
+    .warn-msg {
+      padding: 8px 16px;
+      background: rgba(253,224,71,0.06);
+      border-top: 1px solid rgba(253,224,71,0.2);
+      font-size: 12px;
+      color: #fde047;
+      display: none;
+    }
+
+    /* ── Output Rows ─────────────────────────────── */
+    .output-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .output-row:last-child { border-bottom: none; }
+
+    .output-fmt-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      min-width: 76px;
+      flex-shrink: 0;
+    }
+
+    .output-value {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text);
+      flex: 1;
+      word-break: break-all;
+    }
+
+    .relative-row {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .relative-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      min-width: 76px;
+      flex-shrink: 0;
+    }
+
+    .relative-value {
+      font-size: 14px;
+      color: var(--accent-light);
+      font-weight: 500;
+    }
+
+    /* ── Buttons ─────────────────────────────────── */
+    .btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent-light); }
+
+    .btn-now {
+      background: rgba(245,158,11,0.1);
+      border: 1px solid rgba(245,158,11,0.35);
+      color: var(--accent-light);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-now:hover { background: rgba(245,158,11,0.2); border-color: var(--accent); }
+
+    .btn-now.active {
+      background: rgba(245,158,11,0.22);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(245,158,11,0.25);
+    }
+
+    .btn-copy.copied {
+      color: var(--green) !important;
+      border-color: rgba(34,197,94,0.4) !important;
+    }
+
+    /* ── Ad Slot ─────────────────────────────────── */
+    #ad-slot {
+      min-height: 90px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* ── Footer ──────────────────────────────────── */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 14px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    footer code {
+      font-family: var(--mono);
+      background: var(--surface2);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+
+    /* ── Responsive ──────────────────────────────── */
+    @media (max-width: 480px) {
+      main { padding: 16px 12px; }
+      .now-value { font-size: 14px; }
+    }
+
+    @media (max-width: 375px) {
+      .logo { font-size: 16px; }
+      .ts-input { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Privacy Banner -->
+<div class="privacy-banner" id="privacy-banner">
+  <span>🔒 No data sent to server — everything runs in your browser</span>
+  <button class="banner-close" id="banner-close" aria-label="Dismiss">✕</button>
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      Unix Timestamp Converter
+      <span>Epoch Time to Date &amp; Back</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Current Unix Timestamp (always live) -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-label">Current Unix Timestamp</span>
+    </div>
+    <div class="now-bar">
+      <span class="now-label">Now:</span>
+      <span class="now-value" id="now-display">—</span>
+      <button class="btn-now" id="btn-now" title="Fill converter with current time (auto-updates)">Now</button>
+      <button class="btn btn-copy" id="now-copy">Copy</button>
+    </div>
+  </div>
+
+  <!-- Convert Card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-label">Convert</span>
+    </div>
+    <div class="input-grid">
+      <!-- Unix Timestamp input -->
+      <div class="input-col">
+        <div class="input-col-label">Unix Timestamp</div>
+        <input
+          type="text"
+          inputmode="numeric"
+          id="ts-input"
+          class="ts-input"
+          placeholder="e.g. 1718323200"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div class="unit-row">
+          <label class="unit-label">
+            <input type="radio" name="unit" value="s" id="unit-s" checked />
+            Seconds
+          </label>
+          <label class="unit-label">
+            <input type="radio" name="unit" value="ms" id="unit-ms" />
+            Milliseconds
+          </label>
+        </div>
+      </div>
+      <!-- Human-Readable Date input -->
+      <div class="input-col">
+        <div class="input-col-label">Human-Readable Date</div>
+        <input type="datetime-local" id="dt-input" class="dt-input" step="1" />
+        <div class="tz-row">
+          <span class="tz-label">Timezone:</span>
+          <select id="tz-select" class="tz-select">
+            <option value="UTC">UTC</option>
+            <option value="America/New_York">New York (EST/EDT)</option>
+            <option value="America/Chicago">Chicago (CST/CDT)</option>
+            <option value="America/Denver">Denver (MST/MDT)</option>
+            <option value="America/Los_Angeles">Los Angeles (PST/PDT)</option>
+            <option value="America/Sao_Paulo">São Paulo (BRT)</option>
+            <option value="Europe/London">London (GMT/BST)</option>
+            <option value="Europe/Paris">Paris (CET/CEST)</option>
+            <option value="Europe/Berlin">Berlin (CET/CEST)</option>
+            <option value="Europe/Moscow">Moscow (MSK)</option>
+            <option value="Asia/Dubai">Dubai (GST)</option>
+            <option value="Asia/Kolkata">India (IST)</option>
+            <option value="Asia/Singapore">Singapore (SGT)</option>
+            <option value="Asia/Tokyo" selected>Tokyo (JST)</option>
+            <option value="Australia/Sydney">Sydney (AEST/AEDT)</option>
+            <option value="Pacific/Auckland">Auckland (NZST/NZDT)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="error-msg" id="error-msg"></div>
+    <div class="warn-msg" id="warn-msg"></div>
+  </div>
+
+  <!-- Output Formats -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-label">Output Formats</span>
+    </div>
+    <div class="output-row">
+      <span class="output-fmt-label">ISO 8601</span>
+      <span class="output-value" id="out-iso">—</span>
+      <button class="btn btn-copy" data-copy="out-iso">Copy</button>
+    </div>
+    <div class="output-row">
+      <span class="output-fmt-label">RFC 2822</span>
+      <span class="output-value" id="out-rfc">—</span>
+      <button class="btn btn-copy" data-copy="out-rfc">Copy</button>
+    </div>
+    <div class="output-row">
+      <span class="output-fmt-label">Unix (s)</span>
+      <span class="output-value" id="out-unix-s">—</span>
+      <button class="btn btn-copy" data-copy="out-unix-s">Copy</button>
+    </div>
+    <div class="output-row">
+      <span class="output-fmt-label">Unix (ms)</span>
+      <span class="output-value" id="out-unix-ms">—</span>
+      <button class="btn btn-copy" data-copy="out-unix-ms">Copy</button>
+    </div>
+    <div class="output-row">
+      <span class="output-fmt-label">UTC</span>
+      <span class="output-value" id="out-utc">—</span>
+      <button class="btn btn-copy" data-copy="out-utc">Copy</button>
+    </div>
+    <div class="output-row">
+      <span class="output-fmt-label">Local</span>
+      <span class="output-value" id="out-local">—</span>
+      <button class="btn btn-copy" data-copy="out-local">Copy</button>
+    </div>
+    <div class="relative-row">
+      <span class="relative-label">Relative</span>
+      <span class="relative-value" id="out-relative">—</span>
+    </div>
+  </div>
+
+  <!-- EthicalAds slot -->
+  <div
+    id="ad-slot"
+    data-ea-publisher="devnestio"
+    data-ea-type="image"
+    class="ethical-ads"
+    aria-label="Advertisement"
+  ><!-- EthicalAds slot --></div>
+
+</main>
+
+<footer>
+  <p>Unix Timestamp Converter — 100% client-side &bull; No data transmitted &bull; Powered by native <code>Date</code> &amp; <code>Intl</code></p>
+</footer>
+
+<script>
+  /* ══════════════════════════════════════════════════════
+     CORE PURE FUNCTIONS
+  ════════════════════════════════════════════════════════ */
+
+  const DAYS_SHORT   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function detectUnit(value) {
+    return String(Math.abs(value)).replace('-','').length >= 13 ? 'ms' : 's';
+  }
+
+  function timestampToDate(value, unit) {
+    const num = Number(value);
+    if (!isFinite(num) || isNaN(num)) return null;
+    return new Date(unit === 'ms' ? num : num * 1000);
+  }
+
+  function formatISO8601(date) {
+    return date.toISOString();
+  }
+
+  function formatRFC2822(date) {
+    const dd   = String(date.getUTCDate()).padStart(2, '0');
+    const mon  = MONTHS_SHORT[date.getUTCMonth()];
+    const yyyy = date.getUTCFullYear();
+    const hh   = String(date.getUTCHours()).padStart(2, '0');
+    const mm   = String(date.getUTCMinutes()).padStart(2, '0');
+    const ss   = String(date.getUTCSeconds()).padStart(2, '0');
+    const day  = DAYS_SHORT[date.getUTCDay()];
+    return `${day}, ${dd} ${mon} ${yyyy} ${hh}:${mm}:${ss} +0000`;
+  }
+
+  function formatUTC(date) {
+    const dd   = String(date.getUTCDate()).padStart(2, '0');
+    const mon  = MONTHS_SHORT[date.getUTCMonth()];
+    const yyyy = date.getUTCFullYear();
+    const hh   = String(date.getUTCHours()).padStart(2, '0');
+    const mm   = String(date.getUTCMinutes()).padStart(2, '0');
+    const ss   = String(date.getUTCSeconds()).padStart(2, '0');
+    const day  = DAYS_SHORT[date.getUTCDay()];
+    return `${day}, ${dd} ${mon} ${yyyy} ${hh}:${mm}:${ss} UTC`;
+  }
+
+  function getTZParts(date, tz) {
+    const parts = new Intl.DateTimeFormat('en', {
+      timeZone: tz,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      weekday: 'short', hour12: false
+    }).formatToParts(date);
+    const obj = {};
+    parts.forEach(p => { obj[p.type] = p.value; });
+    return obj;
+  }
+
+  function formatLocalInTZ(date, tz) {
+    const parts = new Intl.DateTimeFormat('en', {
+      timeZone: tz,
+      year: 'numeric', month: 'short', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      weekday: 'short', hour12: false, timeZoneName: 'short'
+    }).formatToParts(date);
+    const obj = {};
+    parts.forEach(p => { obj[p.type] = p.value; });
+    const h = obj.hour === '24' ? '00' : obj.hour;
+    return `${obj.weekday} ${obj.month} ${obj.day} ${obj.year} ${h}:${obj.minute}:${obj.second} ${obj.timeZoneName}`;
+  }
+
+  function dateToDatetimeLocal(date, tz) {
+    const p = getTZParts(date, tz);
+    const h = p.hour === '24' ? '00' : p.hour;
+    return `${p.year}-${p.month}-${p.day}T${h}:${p.minute}:${p.second}`;
+  }
+
+  function datetimeLocalToUTC(localStr, tz) {
+    if (!localStr) return null;
+    const [datePart, timePart] = localStr.split('T');
+    if (!datePart || !timePart) return null;
+    const [y, mo, d]  = datePart.split('-').map(Number);
+    const [h, mi, s = 0] = timePart.split(':').map(Number);
+    if ([y, mo, d, h, mi].some(isNaN)) return null;
+
+    const utcGuess = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+    const tzP = getTZParts(utcGuess, tz);
+    const tzH  = Number(tzP.hour)   % 24;
+    const tzMi = Number(tzP.minute);
+    const tzS  = Number(tzP.second);
+    const tzD  = Number(tzP.day);
+    const tzMo = Number(tzP.month);
+    const tzY  = Number(tzP.year);
+
+    const tzLocalMs = Date.UTC(tzY, tzMo - 1, tzD, tzH, tzMi, tzS);
+    const offsetMs  = utcGuess.getTime() - tzLocalMs;
+    return new Date(utcGuess.getTime() + offsetMs);
+  }
+
+  function formatRelative(date, now) {
+    const nowMs  = now !== undefined ? now : Date.now();
+    const diffMs = nowMs - date.getTime();
+    const absSec = Math.round(Math.abs(diffMs) / 1000);
+    const past   = diffMs >= 0;
+    const dir    = (n, u) => past ? `${n} ${u} ago` : `in ${n} ${u}`;
+
+    if (absSec < 45)       return 'just now';
+    if (absSec < 90)       return past ? '1 minute ago'  : 'in 1 minute';
+    if (absSec < 2700)     return dir(Math.round(absSec / 60),         'minutes');
+    if (absSec < 5400)     return past ? '1 hour ago'    : 'in 1 hour';
+    if (absSec < 79200)    return dir(Math.round(absSec / 3600),       'hours');
+    if (absSec < 129600)   return past ? '1 day ago'     : 'in 1 day';
+    if (absSec < 2160000)  return dir(Math.round(absSec / 86400),      'days');
+    if (absSec < 3888000)  return past ? '1 month ago'   : 'in 1 month';
+    if (absSec < 29808000) return dir(Math.round(absSec / 2592000),    'months');
+    if (absSec < 47088000) return past ? '1 year ago'    : 'in 1 year';
+    return dir(Math.round(absSec / 31536000), 'years');
+  }
+
+  /* ══════════════════════════════════════════════════════
+     DOM REFS
+  ════════════════════════════════════════════════════════ */
+
+  const $ = id => document.getElementById(id);
+
+  const tsInput    = $('ts-input');
+  const dtInput    = $('dt-input');
+  const tzSelect   = $('tz-select');
+  const btnNow     = $('btn-now');
+  const nowCopy    = $('now-copy');
+  const nowDisplay = $('now-display');
+  const errorMsg   = $('error-msg');
+  const warnMsg    = $('warn-msg');
+
+  const outISO     = $('out-iso');
+  const outRFC     = $('out-rfc');
+  const outUnixS   = $('out-unix-s');
+  const outUnixMs  = $('out-unix-ms');
+  const outUTC     = $('out-utc');
+  const outLocal   = $('out-local');
+  const outRelative = $('out-relative');
+
+  /* ══════════════════════════════════════════════════════
+     STATE
+  ════════════════════════════════════════════════════════ */
+
+  let isNowMode   = false;
+  let nowTicker   = null;
+  let currentDate = null;
+
+  function getUnit() { return document.querySelector('input[name="unit"]:checked').value; }
+  function getTZ()   { return tzSelect.value; }
+
+  /* ══════════════════════════════════════════════════════
+     OUTPUT
+  ════════════════════════════════════════════════════════ */
+
+  function clearOutputs() {
+    [outISO, outRFC, outUnixS, outUnixMs, outUTC, outLocal].forEach(el => { el.textContent = '—'; });
+    outRelative.textContent = '—';
+    currentDate = null;
+  }
+
+  function updateOutputs(date) {
+    if (!date || isNaN(date.getTime())) { clearOutputs(); return; }
+    currentDate = date;
+    const tz = getTZ();
+
+    try {
+      outISO.textContent    = formatISO8601(date);
+      outRFC.textContent    = formatRFC2822(date);
+      outUnixS.textContent  = String(Math.floor(date.getTime() / 1000));
+      outUnixMs.textContent = String(date.getTime());
+      outUTC.textContent    = formatUTC(date);
+      outLocal.textContent  = formatLocalInTZ(date, tz);
+      outRelative.textContent = formatRelative(date);
+    } catch(e) {
+      clearOutputs();
+    }
+
+    const year = date.getUTCFullYear();
+    if (year < 0 || year > 9999) {
+      warnMsg.textContent  = `⚠ Year ${year} is outside the typical range (0–9999). Results may be inaccurate.`;
+      warnMsg.style.display = 'block';
+    } else {
+      warnMsg.style.display = 'none';
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════
+     CONVERTERS
+  ════════════════════════════════════════════════════════ */
+
+  function fromTimestamp(rawVal, unit) {
+    const trimmed = String(rawVal).trim();
+
+    if (trimmed === '') {
+      tsInput.classList.remove('error');
+      errorMsg.style.display = 'none';
+      warnMsg.style.display  = 'none';
+      clearOutputs();
+      dtInput.value = '';
+      return;
+    }
+
+    const num = Number(trimmed);
+    if (!isFinite(num) || isNaN(num)) {
+      tsInput.classList.add('error');
+      errorMsg.textContent  = 'Invalid timestamp. Please enter a number.';
+      errorMsg.style.display = 'block';
+      clearOutputs();
+      dtInput.value = '';
+      return;
+    }
+
+    tsInput.classList.remove('error');
+    errorMsg.style.display = 'none';
+
+    const date = timestampToDate(num, unit);
+    if (!date || isNaN(date.getTime())) { clearOutputs(); return; }
+
+    updateOutputs(date);
+    dtInput.value = dateToDatetimeLocal(date, getTZ());
+  }
+
+  function fromDatetime(dtStr) {
+    if (!dtStr) { clearOutputs(); return; }
+    const date = datetimeLocalToUTC(dtStr, getTZ());
+    if (!date || isNaN(date.getTime())) { clearOutputs(); return; }
+
+    const unit = getUnit();
+    const ms   = date.getTime();
+    const val  = unit === 'ms' ? ms : Math.floor(ms / 1000);
+
+    tsInput.value = String(val);
+    tsInput.classList.remove('error');
+    errorMsg.style.display = 'none';
+    updateOutputs(date);
+  }
+
+  /* ══════════════════════════════════════════════════════
+     NOW MODE
+  ════════════════════════════════════════════════════════ */
+
+  function tickNow() {
+    const ms   = Date.now();
+    const unit = getUnit();
+    const val  = unit === 'ms' ? ms : Math.floor(ms / 1000);
+    nowDisplay.textContent = String(val);
+    if (isNowMode) {
+      tsInput.value = String(val);
+      fromTimestamp(val, unit);
+    }
+  }
+
+  function startNow() {
+    isNowMode = true;
+    btnNow.classList.add('active');
+    tickNow();
+    if (!nowTicker) nowTicker = setInterval(tickNow, 1000);
+  }
+
+  function stopNow() {
+    isNowMode = false;
+    btnNow.classList.remove('active');
+    if (nowTicker) { clearInterval(nowTicker); nowTicker = null; }
+  }
+
+  btnNow.addEventListener('click', () => { isNowMode ? stopNow() : startNow(); });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (nowTicker) { clearInterval(nowTicker); nowTicker = null; }
+    } else if (isNowMode) {
+      tickNow();
+      nowTicker = setInterval(tickNow, 1000);
+    }
+  });
+
+  /* Keep now-display current even when not in now-mode */
+  setInterval(() => {
+    const ms   = Date.now();
+    const unit = getUnit();
+    const val  = unit === 'ms' ? ms : Math.floor(ms / 1000);
+    nowDisplay.textContent = String(val);
+  }, 1000);
+
+  /* ══════════════════════════════════════════════════════
+     EVENT HANDLERS
+  ════════════════════════════════════════════════════════ */
+
+  tsInput.addEventListener('input', () => {
+    stopNow();
+    fromTimestamp(tsInput.value, getUnit());
+  });
+
+  dtInput.addEventListener('change', () => {
+    stopNow();
+    fromDatetime(dtInput.value);
+  });
+
+  document.querySelectorAll('input[name="unit"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const newUnit = radio.value;
+      const rawVal  = tsInput.value.trim();
+      if (!rawVal) return;
+      const num = Number(rawVal);
+      if (!isFinite(num)) return;
+      const newVal = newUnit === 'ms' ? Math.round(num * 1000) : Math.floor(num / 1000);
+      tsInput.value = String(newVal);
+      fromTimestamp(newVal, newUnit);
+    });
+  });
+
+  tzSelect.addEventListener('change', () => {
+    if (!currentDate) return;
+    const tz = getTZ();
+    try {
+      outLocal.textContent = formatLocalInTZ(currentDate, tz);
+    } catch(e) { /* unsupported tz */ }
+    dtInput.value = dateToDatetimeLocal(currentDate, tz);
+  });
+
+  /* ══════════════════════════════════════════════════════
+     COPY BUTTONS
+  ════════════════════════════════════════════════════════ */
+
+  function copyText(text, btn) {
+    const restore = () => {
+      btn.textContent = 'Copy';
+      btn.classList.remove('copied');
+    };
+    const onSuccess = () => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(restore, 1500);
+    };
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, btn, onSuccess));
+    } else {
+      fallbackCopy(text, btn, onSuccess);
+    }
+  }
+
+  function fallbackCopy(text, btn, onSuccess) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    Object.assign(ta.style, { position:'fixed', opacity:'0', top:'0', left:'0' });
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); onSuccess(); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+
+  document.querySelectorAll('.btn-copy[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const text = document.getElementById(btn.dataset.copy).textContent;
+      if (text && text !== '—') copyText(text, btn);
+    });
+  });
+
+  nowCopy.addEventListener('click', () => {
+    const text = nowDisplay.textContent;
+    if (text && text !== '—') copyText(text, nowCopy);
+  });
+
+  /* ══════════════════════════════════════════════════════
+     PRIVACY BANNER
+  ════════════════════════════════════════════════════════ */
+
+  const privacyBanner = $('privacy-banner');
+  if (localStorage.getItem('utc-conv-privacy-dismissed') === '1') {
+    privacyBanner.style.display = 'none';
+  }
+
+  $('banner-close').addEventListener('click', () => {
+    privacyBanner.style.display = 'none';
+    localStorage.setItem('utc-conv-privacy-dismissed', '1');
+  });
+
+  /* ══════════════════════════════════════════════════════
+     EXPOSE FOR TEST SUITE
+  ════════════════════════════════════════════════════════ */
+
+  window.__timestampConverter = {
+    detectUnit,
+    timestampToDate,
+    formatISO8601,
+    formatRFC2822,
+    formatUTC,
+    formatRelative,
+    formatLocalInTZ,
+    dateToDatetimeLocal,
+    datetimeLocalToUTC,
+    getTZParts,
+  };
+
+  /* ══════════════════════════════════════════════════════
+     INIT — start in Now mode
+  ════════════════════════════════════════════════════════ */
+
+  startNow();
+</script>
+
+</body>
+</html>
